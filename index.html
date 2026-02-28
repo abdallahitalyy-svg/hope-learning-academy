@@ -1,0 +1,1410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hope Learning Academy — Student Task Manager</title>
+<!-- Supabase SDK -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --blue-dark:  #1e3a5f;
+    --blue-mid:   #2a5298;
+    --blue-light: #3a6bc4;
+    --green:      #2ecc71;
+    --green-dark: #27ae60;
+    --red:        #e74c3c;
+    --orange:     #f39c12;
+    --gray-bg:    #f0f4f8;
+    --gray-border:#d1dae6;
+    --gray-text:  #6b7c93;
+    --white:      #ffffff;
+    --shadow:     0 2px 12px rgba(30,58,95,0.10);
+    --radius:     10px;
+  }
+
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--gray-bg); color: #2c3e50; min-height: 100vh; }
+
+  /* ══ LOGIN SCREEN ══ */
+  #login-screen {
+    position: fixed; inset: 0; z-index: 500;
+    background: linear-gradient(135deg, #1e3a5f 0%, #2a5298 60%, #3a6bc4 100%);
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+  }
+
+  .login-box {
+    background: var(--white); border-radius: 18px;
+    padding: 44px 40px; width: 100%; max-width: 420px;
+    box-shadow: 0 24px 64px rgba(0,0,0,.35);
+  }
+
+  .login-logo { text-align: center; margin-bottom: 32px; }
+  .login-logo-icon {
+    width: 72px; height: 72px; border-radius: 18px; margin: 0 auto 14px;
+    background: linear-gradient(135deg, var(--blue-dark), var(--blue-light));
+    display: flex; align-items: center; justify-content: center; font-size: 2.2rem;
+  }
+  .login-logo h2 { color: var(--blue-dark); font-size: 1.4rem; font-weight: 800; }
+  .login-logo p  { color: var(--gray-text); font-size: .82rem; margin-top: 4px; text-transform: uppercase; letter-spacing: .5px; }
+
+  .login-error {
+    background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5;
+    padding: 10px 14px; border-radius: 8px; font-size: .85rem;
+    margin-bottom: 16px; display: none;
+  }
+  .login-error.show { display: block; }
+
+  .pwd-wrap { position: relative; }
+  .pwd-wrap input { padding-right: 42px; }
+  .pwd-toggle {
+    position: absolute; right: 11px; top: 50%; transform: translateY(-50%);
+    background: none; border: none; cursor: pointer; font-size: 1rem;
+    color: var(--gray-text); padding: 2px; line-height: 1;
+  }
+
+  .login-hint {
+    margin-top: 20px; padding: 12px 14px;
+    background: #f0f4f8; border-radius: 8px;
+    font-size: .78rem; color: var(--gray-text); text-align: center;
+  }
+  .login-hint strong { color: var(--blue-dark); }
+
+  .login-academy-info {
+    margin-top: 22px; padding-top: 18px;
+    border-top: 1px solid var(--gray-border);
+    text-align: center; font-size: .78rem; color: var(--gray-text);
+    display: flex; flex-direction: column; gap: 5px;
+  }
+  .login-academy-info .founders {
+    font-weight: 700; color: var(--blue-dark); font-size: .85rem;
+  }
+  .login-academy-info a { color: var(--blue-mid); text-decoration: none; }
+  .login-academy-info a:hover { text-decoration: underline; }
+
+  /* ══ SITE FOOTER ══ */
+  .site-footer {
+    background: var(--blue-dark);
+    color: #a8c4e8;
+    text-align: center;
+    padding: 20px 24px;
+    margin-top: 40px;
+    font-size: .82rem;
+    line-height: 1.8;
+  }
+  .site-footer strong { color: #fff; }
+  .site-footer a { color: #7db4e6; text-decoration: none; }
+  .site-footer a:hover { text-decoration: underline; }
+  .site-footer .footer-divider { margin: 0 10px; opacity: .5; }
+
+  /* ══ SHARED HEADER / NAV ══ */
+  .portal-header {
+    background: var(--blue-dark); padding: 0 24px;
+    box-shadow: 0 3px 16px rgba(0,0,0,.25);
+    position: sticky; top: 0; z-index: 100;
+  }
+
+  .header-inner {
+    max-width: 1100px; margin: 0 auto;
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 12px; padding: 14px 0;
+  }
+
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .brand-icon {
+    width: 46px; height: 46px;
+    background: linear-gradient(135deg, #fff 0%, #c9daf8 100%);
+    border-radius: 12px; display: flex; align-items: center;
+    justify-content: center; font-size: 24px; flex-shrink: 0;
+  }
+  .brand-text h1 { color: #fff; font-size: 1.22rem; font-weight: 700; letter-spacing: .3px; }
+  .brand-text p  { color: #a8c4e8; font-size: .72rem; letter-spacing: .5px; text-transform: uppercase; }
+
+  nav { display: flex; gap: 4px; }
+  nav button {
+    background: transparent; border: 2px solid transparent;
+    color: #a8c4e8; padding: 8px 20px; border-radius: 8px;
+    cursor: pointer; font-size: .9rem; font-weight: 600; transition: all .2s;
+  }
+  nav button:hover { color: #fff; background: rgba(255,255,255,.1); }
+  nav button.active { color: #fff; border-color: rgba(255,255,255,.4); background: rgba(255,255,255,.15); }
+
+  /* ══ MAIN ══ */
+  .portal-main { max-width: 1100px; margin: 30px auto; padding: 0 20px; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* ══ BUTTONS ══ */
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 10px 20px; border-radius: 8px; border: none;
+    font-size: .9rem; font-weight: 600; cursor: pointer;
+    transition: all .2s; white-space: nowrap; font-family: inherit;
+  }
+  .btn-primary { background: var(--blue-mid); color: #fff; }
+  .btn-primary:hover { background: var(--blue-dark); }
+  .btn-success { background: var(--green); color: #fff; }
+  .btn-success:hover { background: var(--green-dark); }
+  .btn-danger  { background: transparent; color: var(--red); border: 2px solid var(--red); padding: 6px 12px; font-size: .82rem; }
+  .btn-danger:hover { background: var(--red); color: #fff; }
+  .btn-outline { background: transparent; color: var(--blue-mid); border: 2px solid var(--blue-mid); }
+  .btn-outline:hover { background: var(--blue-mid); color: #fff; }
+  .btn-ghost { background: rgba(255,255,255,.15); color: #fff; border: 2px solid rgba(255,255,255,.3); }
+  .btn-ghost:hover { background: rgba(255,255,255,.25); }
+  .btn-sm { padding: 6px 12px; font-size: .82rem; }
+
+  /* ══ STAT CARDS ══ */
+  .stats-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 18px; margin-bottom: 28px;
+  }
+  .stat-card {
+    background: var(--white); border-radius: var(--radius);
+    padding: 22px 24px; box-shadow: var(--shadow);
+    display: flex; align-items: center; gap: 18px;
+    border-left: 5px solid var(--blue-mid);
+  }
+  .stat-card.green  { border-color: var(--green); }
+  .stat-card.orange { border-color: var(--orange); }
+  .stat-card.red    { border-color: var(--red); }
+  .stat-icon {
+    font-size: 2rem; width: 52px; height: 52px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--gray-bg); flex-shrink: 0;
+  }
+  .stat-info p    { font-size: .78rem; color: var(--gray-text); font-weight: 600; text-transform: uppercase; letter-spacing: .4px; }
+  .stat-info span { font-size: 2rem; font-weight: 700; color: var(--blue-dark); line-height: 1.1; }
+
+  /* ══ SECTION TITLE ══ */
+  .section-title {
+    font-size: 1.1rem; font-weight: 700; color: var(--blue-dark);
+    margin-bottom: 16px; display: flex; align-items: center; gap: 8px;
+  }
+  .section-title::after {
+    content: ''; flex: 1; height: 2px;
+    background: var(--gray-border); border-radius: 2px;
+  }
+
+  /* ══ CARD ══ */
+  .card { background: var(--white); border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow); margin-bottom: 24px; }
+
+  /* ══ FORMS ══ */
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; align-items: end; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group label { font-size: .8rem; font-weight: 600; color: var(--gray-text); text-transform: uppercase; letter-spacing: .4px; }
+  input, select {
+    border: 2px solid var(--gray-border); border-radius: 8px;
+    padding: 9px 13px; font-size: .93rem; color: #2c3e50;
+    background: var(--white); transition: border-color .2s; width: 100%; font-family: inherit;
+  }
+  input:focus, select:focus { outline: none; border-color: var(--blue-light); }
+
+  /* ══ STUDENTS GRID ══ */
+  .students-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; }
+  .student-card {
+    background: var(--white); border: 2px solid var(--gray-border);
+    border-radius: var(--radius); padding: 18px;
+    display: flex; flex-direction: column; gap: 10px;
+    transition: box-shadow .2s, border-color .2s;
+  }
+  .student-card:hover { box-shadow: var(--shadow); border-color: var(--blue-light); }
+  .student-avatar {
+    width: 48px; height: 48px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--blue-mid), var(--blue-light));
+    color: #fff; display: flex; align-items: center; justify-content: center;
+    font-size: 1.25rem; font-weight: 700; flex-shrink: 0;
+  }
+  .student-card-header { display: flex; align-items: center; gap: 12px; }
+  .student-name  { font-weight: 700; font-size: 1rem; color: var(--blue-dark); }
+  .student-grade { font-size: .8rem; color: var(--gray-text); }
+  .student-cred  { font-size: .78rem; color: var(--gray-text); background: var(--gray-bg); border-radius: 6px; padding: 5px 10px; }
+  .student-cred span { color: var(--blue-mid); font-weight: 700; font-family: monospace; }
+  .student-card-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+
+  /* ══ TASK LIST ══ */
+  .filter-bar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; align-items: center; }
+  .filter-bar select { max-width: 200px; }
+  .filter-bar label { font-size: .82rem; font-weight: 600; color: var(--gray-text); }
+
+  .task-list { display: flex; flex-direction: column; gap: 10px; }
+  .task-item {
+    background: var(--white); border: 2px solid var(--gray-border);
+    border-radius: var(--radius); padding: 14px 18px;
+    display: flex; align-items: center; gap: 14px;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  .task-item:hover { border-color: var(--blue-light); box-shadow: var(--shadow); }
+  .task-item.completed { border-color: var(--green); background: #f0fbf5; }
+
+  .task-check {
+    width: 24px; height: 24px; border-radius: 50%;
+    border: 2px solid var(--gray-border); background: var(--white);
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; transition: all .2s; font-size: .85rem; user-select: none;
+  }
+  .task-item.completed .task-check { background: var(--green); border-color: var(--green); color: #fff; }
+
+  .task-body { flex: 1; min-width: 0; }
+  .task-title { font-weight: 700; font-size: .95rem; color: var(--blue-dark); }
+  .task-item.completed .task-title { text-decoration: line-through; color: var(--gray-text); }
+  .task-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; align-items: center; }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 10px; border-radius: 20px;
+    font-size: .74rem; font-weight: 700; text-transform: uppercase; letter-spacing: .3px;
+  }
+  .badge-task     { background: #e8f0fe; color: var(--blue-mid); }
+  .badge-homework { background: #fef3e2; color: #b45309; }
+  .badge-complete { background: #d1fae5; color: #065f46; }
+  .badge-pending  { background: #fee2e2; color: #991b1b; }
+
+  .task-due { font-size: .78rem; color: var(--gray-text); }
+  .task-due.overdue { color: var(--red); font-weight: 700; }
+  .task-student { font-size: .78rem; color: var(--blue-mid); font-weight: 600; }
+  .task-actions { display: flex; gap: 6px; flex-shrink: 0; }
+
+  /* ══ RECENT TASKS ══ */
+  .recent-task { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--gray-border); }
+  .recent-task:last-child { border-bottom: none; }
+  .recent-task-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+
+  /* ══ STUDENT PORTAL WELCOME ══ */
+  .sp-welcome-card {
+    background: linear-gradient(135deg, var(--blue-dark), var(--blue-mid));
+    color: #fff; border-radius: var(--radius); padding: 28px 30px;
+    margin-bottom: 24px; display: flex; align-items: center; gap: 20px;
+    box-shadow: var(--shadow);
+  }
+  .sp-avatar {
+    width: 64px; height: 64px; border-radius: 50%;
+    background: rgba(255,255,255,.2); display: flex; align-items: center;
+    justify-content: center; font-size: 1.6rem; font-weight: 800; flex-shrink: 0;
+  }
+  .sp-welcome-card h2 { font-size: 1.3rem; font-weight: 800; }
+  .sp-welcome-card p  { font-size: .85rem; opacity: .8; margin-top: 4px; }
+
+  /* ══ MODAL ══ */
+  .modal-overlay {
+    position: fixed; inset: 0; z-index: 400;
+    background: rgba(10,20,40,.55); backdrop-filter: blur(3px);
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+  }
+  .modal-box {
+    background: var(--white); border-radius: 16px;
+    width: 100%; max-width: 480px; box-shadow: 0 20px 60px rgba(0,0,0,.3);
+    animation: modalIn .2s ease;
+  }
+  .modal-box.modal-wide { max-width: 660px; }
+  @keyframes modalIn { from { opacity:0; transform:translateY(-16px); } to { opacity:1; transform:none; } }
+  .modal-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 20px 24px 0; gap: 12px;
+  }
+  .modal-header h3 { font-size: 1.1rem; font-weight: 800; color: var(--blue-dark); }
+  .modal-close {
+    background: var(--gray-bg); border: none; border-radius: 8px;
+    width: 32px; height: 32px; font-size: 1.1rem; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; color: var(--gray-text);
+    flex-shrink: 0;
+  }
+  .modal-close:hover { background: var(--gray-border); }
+  .modal-body  { padding: 20px 24px; }
+  .modal-footer {
+    padding: 0 24px 20px; display: flex; gap: 10px; justify-content: flex-end;
+  }
+
+  /* ══ DASHBOARD STUDENTS TABLE ══ */
+  .stu-table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+  .stu-table th {
+    text-align: left; padding: 10px 12px; font-size: .75rem;
+    text-transform: uppercase; letter-spacing: .4px;
+    color: var(--gray-text); font-weight: 700;
+    border-bottom: 2px solid var(--gray-border);
+  }
+  .stu-table td { padding: 11px 12px; border-bottom: 1px solid var(--gray-border); vertical-align: middle; }
+  .stu-table tr:last-child td { border-bottom: none; }
+  .stu-table tr:hover td { background: #f7faff; }
+  .stu-table .stu-num { font-weight: 800; color: var(--blue-mid); width: 36px; }
+  .stu-table .stu-name-cell { display: flex; align-items: center; gap: 10px; }
+  .stu-mini-avatar {
+    width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0;
+    background: linear-gradient(135deg, var(--blue-mid), var(--blue-light));
+    color: #fff; display: flex; align-items: center; justify-content: center;
+    font-size: .82rem; font-weight: 800;
+  }
+  .stu-table .prog-bar { background: var(--gray-border); border-radius: 4px; height: 6px; min-width: 60px; overflow: hidden; }
+  .stu-table .prog-fill { background: var(--green); height: 100%; border-radius: 4px; }
+  .stu-table .tbl-actions { display: flex; gap: 5px; }
+
+  /* ══ VIEW STUDENT MODAL TASKS ══ */
+  .modal-task-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 0; border-bottom: 1px solid var(--gray-border);
+    font-size: .88rem;
+  }
+  .modal-task-item:last-child { border-bottom: none; }
+  .modal-task-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+
+  /* ══ EMPTY STATE ══ */
+  .empty-state { text-align: center; padding: 40px 20px; color: var(--gray-text); }
+  .empty-state .empty-icon { font-size: 3rem; margin-bottom: 12px; }
+  .empty-state p { font-size: .95rem; }
+
+  /* ══ TOAST ══ */
+  #toast {
+    position: fixed; bottom: 28px; right: 28px;
+    background: var(--blue-dark); color: #fff;
+    padding: 12px 22px; border-radius: 10px; font-size: .9rem; font-weight: 600;
+    box-shadow: 0 4px 20px rgba(0,0,0,.25);
+    transform: translateY(80px); opacity: 0; transition: all .35s ease; z-index: 999;
+  }
+  #toast.show { transform: translateY(0); opacity: 1; }
+
+  /* ══ RESPONSIVE ══ */
+  @media (max-width: 640px) {
+    .form-grid { grid-template-columns: 1fr; }
+    .header-inner { flex-direction: column; align-items: flex-start; }
+    nav { width: 100%; }
+    nav button { flex: 1; padding: 8px 8px; font-size: .82rem; }
+    .task-actions { flex-direction: column; }
+    .login-box { padding: 32px 24px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════ LOGIN SCREEN ══════════════════════ -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-logo">
+      <div class="login-logo-icon">🎓</div>
+      <h2>Hope Learning Academy</h2>
+      <p>Student Task Manager</p>
+    </div>
+
+    <div id="login-error" class="login-error"></div>
+
+    <div class="form-group" style="margin-bottom:14px">
+      <label>Username</label>
+      <input type="text" id="login-username" placeholder="Enter your username"
+             autocomplete="username" onkeydown="if(event.key==='Enter')login()">
+    </div>
+
+    <div class="form-group" style="margin-bottom:22px">
+      <label>Password</label>
+      <div class="pwd-wrap">
+        <input type="password" id="login-password" placeholder="Enter your password"
+               autocomplete="current-password" onkeydown="if(event.key==='Enter')login()">
+        <button class="pwd-toggle" type="button" onclick="togglePwd('login-password',this)">👁</button>
+      </div>
+    </div>
+
+    <button class="btn btn-primary" style="width:100%;justify-content:center;padding:12px" onclick="login()">
+      Sign In →
+    </button>
+
+    <div class="login-hint">
+      <strong>Admin default:</strong> admin / admin123
+    </div>
+
+    <div class="login-academy-info">
+      <span class="founders">Nessrin Watfa &amp; Manal Ghawi</span>
+      <span>📍 Sour, Mafrak Al Abasye</span>
+      <span>📞 <a href="https://wa.me/96181735518" target="_blank" rel="noopener">81 735 518</a></span>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════ ADMIN PORTAL ══════════════════════ -->
+<div id="admin-portal" style="display:none">
+
+  <header class="portal-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon">🎓</div>
+        <div class="brand-text">
+          <h1>Hope Learning Academy</h1>
+          <p>Admin Portal</p>
+        </div>
+      </div>
+      <nav id="admin-nav">
+        <button class="active" onclick="switchTab('dashboard')">📊 Dashboard</button>
+        <button onclick="switchTab('students')">👩‍🎓 Students</button>
+        <button onclick="switchTab('tasks')">📋 Tasks</button>
+      </nav>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="btn btn-ghost btn-sm" onclick="changeAdminPassword()" title="Change admin password">⚙️ Settings</button>
+        <button class="btn btn-ghost btn-sm" onclick="logout()">⬅ Logout</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="portal-main">
+
+    <!-- ── DASHBOARD TAB ── -->
+    <div id="tab-dashboard" class="tab-panel active">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon">👩‍🎓</div>
+          <div class="stat-info"><p>Total Students</p><span id="stat-students">0</span></div>
+        </div>
+        <div class="stat-card orange">
+          <div class="stat-icon">📋</div>
+          <div class="stat-info"><p>Total Tasks</p><span id="stat-tasks">0</span></div>
+        </div>
+        <div class="stat-card green">
+          <div class="stat-icon">✅</div>
+          <div class="stat-info"><p>Completed</p><span id="stat-completed">0</span></div>
+        </div>
+        <div class="stat-card red">
+          <div class="stat-icon">⏳</div>
+          <div class="stat-info"><p>Pending</p><span id="stat-pending">0</span></div>
+        </div>
+      </div>
+
+      <p class="section-title">👩‍🎓 Students Overview</p>
+      <div class="card" style="overflow-x:auto">
+        <div id="dash-students-table">
+          <div class="empty-state"><div class="empty-icon">👩‍🎓</div><p>No students yet.</p></div>
+        </div>
+      </div>
+
+      <p class="section-title">📌 Recent Assignments</p>
+      <div class="card">
+        <div id="recent-tasks-list">
+          <div class="empty-state"><div class="empty-icon">📭</div><p>No tasks yet.</p></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── STUDENTS TAB ── -->
+    <div id="tab-students" class="tab-panel">
+      <div class="card">
+        <p class="section-title">➕ Add Student</p>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Full Name</label>
+            <input type="text" id="stu-name" placeholder="e.g. Sara Ahmed" maxlength="60">
+          </div>
+          <div class="form-group">
+            <label>Grade / Class</label>
+            <input type="text" id="stu-grade" placeholder="e.g. Grade 5 / Class A" maxlength="40">
+          </div>
+          <div class="form-group">
+            <label>Username</label>
+            <input type="text" id="stu-username" placeholder="e.g. sara.ahmed" maxlength="30" autocomplete="off">
+          </div>
+          <div class="form-group">
+            <label>Password</label>
+            <div class="pwd-wrap">
+              <input type="password" id="stu-password" placeholder="Set a password" maxlength="40" autocomplete="new-password">
+              <button class="pwd-toggle" type="button" onclick="togglePwd('stu-password',this)">👁</button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>&nbsp;</label>
+            <button class="btn btn-primary" onclick="addStudent()">+ Add Student</button>
+          </div>
+        </div>
+      </div>
+
+      <p class="section-title">👩‍🎓 Students (<span id="students-count">0</span>)</p>
+      <div id="students-grid" class="students-grid"></div>
+    </div>
+
+    <!-- ── TASKS TAB ── -->
+    <div id="tab-tasks" class="tab-panel">
+      <div class="card">
+        <p class="section-title">➕ Add Task / Homework</p>
+        <div class="form-grid">
+          <div class="form-group" style="grid-column:span 2">
+            <label>Title</label>
+            <input type="text" id="task-title" placeholder="e.g. Chapter 3 Reading" maxlength="100">
+          </div>
+          <div class="form-group">
+            <label>Type</label>
+            <select id="task-type">
+              <option value="Task">Task</option>
+              <option value="Homework">Homework</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Due Date</label>
+            <input type="date" id="task-due">
+          </div>
+          <div class="form-group">
+            <label>Assign To</label>
+            <select id="task-student">
+              <option value="all">All Students (individual copies)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>&nbsp;</label>
+            <button class="btn btn-primary" onclick="addTask()">+ Add Task</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="filter-bar">
+        <label>Student:</label>
+        <select id="filter-student" onchange="renderTasks()">
+          <option value="all">All Students</option>
+        </select>
+        <label>Status:</label>
+        <select id="filter-status" onchange="renderTasks()">
+          <option value="all">All</option>
+          <option value="pending">Pending</option>
+          <option value="completed">Completed</option>
+        </select>
+      </div>
+
+      <p class="section-title">📋 Task List (<span id="tasks-count">0</span>)</p>
+      <div id="task-list" class="task-list"></div>
+    </div>
+
+  </div><!-- /portal-main -->
+
+  <!-- ── EDIT STUDENT MODAL ── -->
+  <div id="edit-modal" class="modal-overlay" style="display:none" onclick="if(event.target===this)closeModal('edit-modal')">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>✏️ Edit Student</h3>
+        <button class="modal-close" onclick="closeModal('edit-modal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="edit-stu-id">
+        <div class="form-grid" style="grid-template-columns:1fr 1fr">
+          <div class="form-group">
+            <label>Full Name</label>
+            <input type="text" id="edit-stu-name" maxlength="60">
+          </div>
+          <div class="form-group">
+            <label>Grade / Class</label>
+            <input type="text" id="edit-stu-grade" maxlength="40">
+          </div>
+          <div class="form-group">
+            <label>Username</label>
+            <input type="text" id="edit-stu-username" maxlength="30" autocomplete="off">
+          </div>
+          <div class="form-group">
+            <label>New Password <span style="font-weight:400;text-transform:none">(leave blank to keep)</span></label>
+            <div class="pwd-wrap">
+              <input type="password" id="edit-stu-password" placeholder="Leave blank to keep current" maxlength="40" autocomplete="new-password">
+              <button class="pwd-toggle" type="button" onclick="togglePwd('edit-stu-password',this)">👁</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-danger btn-sm" onclick="closeModal('edit-modal')">Cancel</button>
+        <button class="btn btn-primary" onclick="saveEditStudent()">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── VIEW STUDENT MODAL ── -->
+  <div id="view-modal" class="modal-overlay" style="display:none" onclick="if(event.target===this)closeModal('view-modal')">
+    <div class="modal-box modal-wide">
+      <div class="modal-header">
+        <h3 id="view-modal-title">Student Profile</h3>
+        <button class="modal-close" onclick="closeModal('view-modal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="view-modal-content"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" onclick="closeModal('view-modal')">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div><strong>Hope Learning Academy</strong></div>
+    <div>
+      Founded by <strong>Nessrin Watfa</strong> &amp; <strong>Manal Ghawi</strong>
+    </div>
+    <div>
+      📍 Sour, Mafrak Al Abasye
+      <span class="footer-divider">|</span>
+      📞 <a href="https://wa.me/96181735518" target="_blank" rel="noopener">81 735 518</a>
+    </div>
+  </footer>
+</div><!-- /admin-portal -->
+
+<!-- ══════════════════════ STUDENT PORTAL ══════════════════════ -->
+<div id="student-portal" style="display:none">
+
+  <header class="portal-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon">🎓</div>
+        <div class="brand-text">
+          <h1>Hope Learning Academy</h1>
+          <p>Student Portal</p>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px">
+        <span id="sp-header-name" style="color:#a8c4e8;font-size:.9rem;font-weight:600"></span>
+        <button class="btn btn-ghost btn-sm" onclick="logout()">⬅ Logout</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="portal-main">
+    <div id="sp-welcome-card" class="sp-welcome-card">
+      <div id="sp-avatar" class="sp-avatar"></div>
+      <div>
+        <h2 id="sp-name">Welcome!</h2>
+        <p id="sp-grade"></p>
+      </div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card orange">
+        <div class="stat-icon">📋</div>
+        <div class="stat-info"><p>My Tasks</p><span id="sp-stat-total">0</span></div>
+      </div>
+      <div class="stat-card green">
+        <div class="stat-icon">✅</div>
+        <div class="stat-info"><p>Completed</p><span id="sp-stat-done">0</span></div>
+      </div>
+      <div class="stat-card red">
+        <div class="stat-icon">⏳</div>
+        <div class="stat-info"><p>Pending</p><span id="sp-stat-pending">0</span></div>
+      </div>
+    </div>
+
+    <div class="filter-bar">
+      <label>Filter:</label>
+      <select id="sp-filter-status" onchange="renderStudentPortal()">
+        <option value="all">All Tasks</option>
+        <option value="pending">Pending</option>
+        <option value="completed">Completed</option>
+      </select>
+    </div>
+
+    <p class="section-title">📋 My Assignments</p>
+    <div id="sp-task-list" class="task-list"></div>
+  </div>
+
+  <footer class="site-footer">
+    <div><strong>Hope Learning Academy</strong></div>
+    <div>
+      Founded by <strong>Nessrin Watfa</strong> &amp; <strong>Manal Ghawi</strong>
+    </div>
+    <div>
+      📍 Sour, Mafrak Al Abasye
+      <span class="footer-divider">|</span>
+      📞 <a href="https://wa.me/96181735518" target="_blank" rel="noopener">81 735 518</a>
+    </div>
+  </footer>
+</div><!-- /student-portal -->
+
+<div id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════════════════════════
+// SUPABASE SETUP
+// ══════════════════════════════════════════════════════════════
+const SUPABASE_URL = 'https://lrophnrzhlbthmmiexen.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imxyb3BobnJ6aGxidGhtbWlleGVuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzIyNjIyNTQsImV4cCI6MjA4NzgzODI1NH0.oiVfjHykk1OJ8ArG1I8DXhMQBgoFj7014ERXTEY364U';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+// ══ LOCAL STORAGE HELPERS ════════════════════════════════════
+const ls = {
+  get: k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+  set: (k, v) => localStorage.setItem(k, JSON.stringify(v))
+};
+
+// ══ IN-MEMORY STATE ══════════════════════════════════════════
+let students        = [];
+let tasks           = [];
+let adminCreds      = { username: 'admin', password: 'admin123' };
+let currentUser     = null;
+let _savingCount    = 0;
+let _prevStudentIds = new Set();
+let _prevTaskIds    = new Set();
+
+// ══ ROW MAPPERS ══════════════════════════════════════════════
+const rowToStudent = r => ({ id: r.id, name: r.name, grade: r.grade, username: r.username, password: r.password, addedAt: r.added_at });
+const rowToTask    = r => ({ id: r.id, title: r.title, type: r.type, due: r.due, student: r.student, completed: r.completed, createdAt: r.created_at });
+const studentToRow = s => ({ id: s.id, name: s.name, grade: s.grade, username: s.username, password: s.password, added_at: s.addedAt || 0 });
+const taskToRow    = t => ({ id: t.id, title: t.title, type: t.type, due: t.due || '', student: t.student, completed: t.completed, created_at: t.createdAt || 0 });
+
+// ══ DATA LOAD / SAVE ═════════════════════════════════════════
+async function loadAllData() {
+  try {
+    const [stuRes, taskRes, adminRes] = await Promise.all([
+      sb.from('students').select('*'),
+      sb.from('tasks').select('*'),
+      sb.from('admin_config').select('value').eq('key', 'admin').single()
+    ]);
+    if (stuRes.error)  throw stuRes.error;
+    if (taskRes.error) throw taskRes.error;
+    students   = (stuRes.data  || []).map(rowToStudent);
+    tasks      = (taskRes.data || []).map(rowToTask);
+    adminCreds = adminRes.data?.value || { username: 'admin', password: 'admin123' };
+    _prevStudentIds = new Set(students.map(s => s.id));
+    _prevTaskIds    = new Set(tasks.map(t => t.id));
+    ls.set('hla_students', students);
+    ls.set('hla_tasks',    tasks);
+    ls.set('hla_admin',    adminCreds);
+  } catch(e) {
+    console.warn('Supabase read failed, falling back to localStorage:', e);
+    loadLocal();
+  }
+}
+
+function loadLocal() {
+  students   = ls.get('hla_students') || [];
+  tasks      = ls.get('hla_tasks')    || [];
+  adminCreds = ls.get('hla_admin')    || { username: 'admin', password: 'admin123' };
+  _prevStudentIds = new Set(students.map(s => s.id));
+  _prevTaskIds    = new Set(tasks.map(t => t.id));
+}
+
+async function saveStudents() {
+  ls.set('hla_students', students);
+  _savingCount++;
+  try {
+    const currentIds = new Set(students.map(s => s.id));
+    const toDelete   = [..._prevStudentIds].filter(id => !currentIds.has(id));
+    if (students.length) await sb.from('students').upsert(students.map(studentToRow));
+    if (toDelete.length) await sb.from('students').delete().in('id', toDelete);
+    _prevStudentIds = currentIds;
+  } catch(e) { console.error('saveStudents:', e); }
+  _savingCount--;
+}
+
+async function saveTasks() {
+  ls.set('hla_tasks', tasks);
+  _savingCount++;
+  try {
+    const currentIds = new Set(tasks.map(t => t.id));
+    const toDelete   = [..._prevTaskIds].filter(id => !currentIds.has(id));
+    if (tasks.length) await sb.from('tasks').upsert(tasks.map(taskToRow));
+    if (toDelete.length) await sb.from('tasks').delete().in('id', toDelete);
+    _prevTaskIds = currentIds;
+  } catch(e) { console.error('saveTasks:', e); }
+  _savingCount--;
+}
+
+async function saveAdmin(admin) {
+  adminCreds = admin;
+  ls.set('hla_admin', admin);
+  try {
+    await sb.from('admin_config').upsert({ key: 'admin', value: admin });
+  } catch(e) { console.error('saveAdmin:', e); }
+}
+
+function getAdmin() { return adminCreds; }
+
+function setupFirebaseListener() {
+  sb.channel('hla-changes')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'students' }, async () => {
+      if (_savingCount > 0) return;
+      const { data } = await sb.from('students').select('*');
+      students = (data || []).map(rowToStudent);
+      _prevStudentIds = new Set(students.map(s => s.id));
+      ls.set('hla_students', students);
+      if (currentUser?.role === 'admin')   renderAll();
+      if (currentUser?.role === 'student') renderStudentPortal();
+    })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'tasks' }, async () => {
+      if (_savingCount > 0) return;
+      const { data } = await sb.from('tasks').select('*');
+      tasks = (data || []).map(rowToTask);
+      _prevTaskIds = new Set(tasks.map(t => t.id));
+      ls.set('hla_tasks', tasks);
+      if (currentUser?.role === 'admin')   renderAll();
+      if (currentUser?.role === 'student') renderStudentPortal();
+    })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'admin_config' }, async () => {
+      if (_savingCount > 0) return;
+      const { data } = await sb.from('admin_config').select('value').eq('key', 'admin').single();
+      if (data) { adminCreds = data.value; ls.set('hla_admin', adminCreds); }
+    })
+    .subscribe();
+}
+
+// ══ SESSION ══════════════════════════════════════════════════
+function saveSession(u) { sessionStorage.setItem('hla_session', JSON.stringify(u)); }
+function clearSession()  { sessionStorage.removeItem('hla_session'); }
+
+// ══ AUTH ═════════════════════════════════════════════════════
+function login() {
+  const username = document.getElementById('login-username').value.trim();
+  const password = document.getElementById('login-password').value;
+  if (!username || !password) { loginError('Please enter both username and password.'); return; }
+
+  const admin = getAdmin();
+  if (username === admin.username && password === admin.password) {
+    currentUser = { role: 'admin' };
+    saveSession(currentUser);
+    showAdmin();
+    return;
+  }
+
+  const stu = students.find(s => s.username === username && s.password === password);
+  if (stu) {
+    currentUser = { role: 'student', id: stu.id };
+    saveSession(currentUser);
+    showStudent(stu.id);
+    return;
+  }
+
+  loginError('Incorrect username or password. Please try again.');
+}
+
+function logout() {
+  currentUser = null;
+  clearSession();
+  document.getElementById('login-username').value = '';
+  document.getElementById('login-password').value = '';
+  document.getElementById('login-error').classList.remove('show');
+  document.getElementById('login-screen').style.display  = 'flex';
+  document.getElementById('admin-portal').style.display  = 'none';
+  document.getElementById('student-portal').style.display = 'none';
+}
+
+function loginError(msg) {
+  const el = document.getElementById('login-error');
+  el.textContent = msg;
+  el.classList.add('show');
+}
+
+function showAdmin() {
+  document.getElementById('login-screen').style.display   = 'none';
+  document.getElementById('admin-portal').style.display   = 'block';
+  document.getElementById('student-portal').style.display = 'none';
+  renderAll();
+}
+
+function showStudent(id) {
+  const s = students.find(s => s.id === id);
+  if (!s) { logout(); return; }
+  document.getElementById('login-screen').style.display   = 'none';
+  document.getElementById('admin-portal').style.display   = 'none';
+  document.getElementById('student-portal').style.display = 'block';
+
+  document.getElementById('sp-header-name').textContent = '👋 ' + s.name;
+  document.getElementById('sp-avatar').textContent      = initials(s.name);
+  document.getElementById('sp-name').textContent        = 'Welcome back, ' + s.name + '!';
+  document.getElementById('sp-grade').textContent       = s.grade;
+  renderStudentPortal();
+}
+
+function togglePwd(inputId, btn) {
+  const el = document.getElementById(inputId);
+  el.type  = el.type === 'password' ? 'text' : 'password';
+  btn.textContent = el.type === 'password' ? '👁' : '🙈';
+}
+
+function changeAdminPassword() {
+  const admin = getAdmin();
+  const cur = prompt('Enter current admin password:');
+  if (cur === null) return;
+  if (cur !== admin.password) { toast('⚠️ Wrong current password.'); return; }
+  const nw = prompt('Enter new password (min 4 chars):');
+  if (!nw || nw.length < 4) { toast('⚠️ Password too short.'); return; }
+  const nw2 = prompt('Confirm new password:');
+  if (nw !== nw2) { toast('⚠️ Passwords do not match.'); return; }
+  saveAdmin({ username: admin.username, password: nw });
+  toast('✅ Admin password updated on all devices.');
+}
+
+// ══ HELPERS ══════════════════════════════════════════════════
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+
+function initials(name) {
+  return name.trim().split(/\s+/).map(w => w[0].toUpperCase()).slice(0, 2).join('');
+}
+
+function formatDate(iso) {
+  if (!iso) return '—';
+  const [y, m, d] = iso.split('-');
+  const mo = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return `${mo[+m - 1]} ${+d}, ${y}`;
+}
+
+function isOverdue(iso) {
+  if (!iso) return false;
+  return new Date(iso) < new Date(new Date().toDateString());
+}
+
+function studentName(id) {
+  if (id === 'all') return 'All Students';
+  const s = students.find(s => s.id === id);
+  return s ? s.name : 'Unknown';
+}
+
+function esc(str) {
+  return String(str)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+let toastTimer;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+}
+
+// ══ TAB NAVIGATION (admin) ═══════════════════════════════════
+function switchTab(name) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  document.querySelectorAll('#admin-nav button').forEach(b => {
+    b.classList.toggle('active', b.textContent.toLowerCase().includes(name));
+  });
+}
+
+// ══ STUDENTS ═════════════════════════════════════════════════
+function addStudent() {
+  const name     = document.getElementById('stu-name').value.trim();
+  const grade    = document.getElementById('stu-grade').value.trim();
+  const username = document.getElementById('stu-username').value.trim();
+  const password = document.getElementById('stu-password').value;
+
+  if (!name)     { toast('⚠️ Please enter a student name.');     return; }
+  if (!username) { toast('⚠️ Please enter a username.');         return; }
+  if (!password) { toast('⚠️ Please enter a password.');         return; }
+
+  // Check username uniqueness
+  const admin = getAdmin();
+  if (username === admin.username) { toast('⚠️ That username is already taken.'); return; }
+  if (students.find(s => s.username === username)) { toast('⚠️ Username already taken by another student.'); return; }
+
+  students.push({ id: uid(), name, grade: grade || 'N/A', username, password, addedAt: Date.now() });
+  saveStudents();
+  document.getElementById('stu-name').value     = '';
+  document.getElementById('stu-grade').value    = '';
+  document.getElementById('stu-username').value = '';
+  document.getElementById('stu-password').value = '';
+  renderAll();
+  toast('✅ Student added: ' + name);
+}
+
+function deleteStudent(id) {
+  const s = students.find(s => s.id === id);
+  if (!confirm(`Delete "${s?.name}"? All their tasks will also be deleted.`)) return;
+  students = students.filter(s => s.id !== id);
+  tasks    = tasks.filter(t => t.student !== id);
+  saveStudents();
+  saveTasks();
+  renderAll();
+  toast('🗑️ Student removed.');
+}
+
+// ── Edit modal ───────────────────────────────────────────────
+function openEditModal(id) {
+  const s = students.find(s => s.id === id);
+  if (!s) return;
+  document.getElementById('edit-stu-id').value       = id;
+  document.getElementById('edit-stu-name').value     = s.name;
+  document.getElementById('edit-stu-grade').value    = s.grade;
+  document.getElementById('edit-stu-username').value = s.username;
+  document.getElementById('edit-stu-password').value = '';
+  document.getElementById('edit-modal').style.display = 'flex';
+}
+
+function saveEditStudent() {
+  const id       = document.getElementById('edit-stu-id').value;
+  const name     = document.getElementById('edit-stu-name').value.trim();
+  const grade    = document.getElementById('edit-stu-grade').value.trim();
+  const username = document.getElementById('edit-stu-username').value.trim();
+  const password = document.getElementById('edit-stu-password').value;
+
+  if (!name)     { toast('⚠️ Name cannot be empty.');     return; }
+  if (!username) { toast('⚠️ Username cannot be empty.'); return; }
+
+  const admin = getAdmin();
+  if (username === admin.username) { toast('⚠️ That username is already taken.'); return; }
+  const conflict = students.find(s => s.username === username && s.id !== id);
+  if (conflict) { toast('⚠️ Username already used by another student.'); return; }
+
+  const s = students.find(s => s.id === id);
+  s.name     = name;
+  s.grade    = grade || 'N/A';
+  s.username = username;
+  if (password) s.password = password;
+
+  saveStudents();
+  closeModal('edit-modal');
+  renderAll();
+  toast(`✅ ${name}'s details updated.`);
+}
+
+// ── View student modal ────────────────────────────────────────
+function viewStudent(id) {
+  const s = students.find(s => s.id === id);
+  if (!s) return;
+
+  const myTasks = tasks.filter(t => t.student === id).sort((a, b) => b.createdAt - a.createdAt);
+  const done    = myTasks.filter(t => t.completed).length;
+  const pending = myTasks.length - done;
+  const pct     = myTasks.length > 0 ? Math.round((done / myTasks.length) * 100) : 0;
+
+  document.getElementById('view-modal-title').textContent = '👩‍🎓 ' + s.name;
+  document.getElementById('view-modal-content').innerHTML = `
+    <div style="display:flex;align-items:center;gap:16px;margin-bottom:20px">
+      <div style="width:60px;height:60px;border-radius:50%;background:linear-gradient(135deg,var(--blue-mid),var(--blue-light));color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.4rem;font-weight:800;flex-shrink:0">${initials(s.name)}</div>
+      <div>
+        <div style="font-weight:800;font-size:1.1rem;color:var(--blue-dark)">${esc(s.name)}</div>
+        <div style="font-size:.85rem;color:var(--gray-text)">${esc(s.grade)}</div>
+        <div style="font-size:.8rem;color:var(--gray-text);margin-top:4px">👤 <strong>${esc(s.username || '—')}</strong></div>
+      </div>
+    </div>
+    <div style="display:flex;gap:14px;margin-bottom:18px;flex-wrap:wrap">
+      <div style="flex:1;min-width:80px;background:#f0f4f8;border-radius:8px;padding:12px;text-align:center">
+        <div style="font-size:1.5rem;font-weight:800;color:var(--blue-dark)">${myTasks.length}</div>
+        <div style="font-size:.72rem;color:var(--gray-text);text-transform:uppercase;font-weight:700">Total</div>
+      </div>
+      <div style="flex:1;min-width:80px;background:#d1fae5;border-radius:8px;padding:12px;text-align:center">
+        <div style="font-size:1.5rem;font-weight:800;color:#065f46">${done}</div>
+        <div style="font-size:.72rem;color:#065f46;text-transform:uppercase;font-weight:700">Done</div>
+      </div>
+      <div style="flex:1;min-width:80px;background:#fee2e2;border-radius:8px;padding:12px;text-align:center">
+        <div style="font-size:1.5rem;font-weight:800;color:#991b1b">${pending}</div>
+        <div style="font-size:.72rem;color:#991b1b;text-transform:uppercase;font-weight:700">Pending</div>
+      </div>
+    </div>
+    ${myTasks.length > 0 ? `
+    <div style="background:var(--gray-border);border-radius:4px;height:8px;overflow:hidden;margin-bottom:6px">
+      <div style="background:var(--green);height:100%;width:${pct}%"></div>
+    </div>
+    <div style="font-size:.75rem;color:var(--gray-text);text-align:right;margin-bottom:16px">${pct}% complete</div>` : ''}
+    <div style="font-weight:700;font-size:.85rem;color:var(--blue-dark);margin-bottom:10px;text-transform:uppercase;letter-spacing:.4px">Assigned Tasks</div>
+    ${myTasks.length === 0
+      ? '<div style="text-align:center;padding:20px;color:var(--gray-text)">No tasks assigned yet.</div>'
+      : myTasks.map(t => `
+        <div class="modal-task-item">
+          <div class="modal-task-dot" style="background:${t.completed ? 'var(--green)' : 'var(--orange)'}"></div>
+          <div style="flex:1;min-width:0">
+            <span style="font-weight:${t.completed ? '400' : '700'};${t.completed ? 'text-decoration:line-through;color:var(--gray-text)' : 'color:var(--blue-dark)'}">${esc(t.title)}</span>
+            ${t.due ? `<span style="font-size:.75rem;color:var(--gray-text);margin-left:8px">📅 ${formatDate(t.due)}</span>` : ''}
+          </div>
+          <span class="badge ${t.type === 'Homework' ? 'badge-homework' : 'badge-task'}" style="font-size:.7rem">${t.type}</span>
+        </div>`).join('')
+    }
+  `;
+  document.getElementById('view-modal').style.display = 'flex';
+}
+
+function closeModal(id) {
+  document.getElementById(id).style.display = 'none';
+}
+
+function quickAddTask(studentId) {
+  switchTab('tasks');
+  populateDropdowns();
+  document.getElementById('task-student').value = studentId;
+  document.getElementById('task-title').focus();
+}
+
+function renderStudents() {
+  const grid = document.getElementById('students-grid');
+  document.getElementById('students-count').textContent = students.length;
+
+  if (!students.length) {
+    grid.innerHTML = '<div class="empty-state"><div class="empty-icon">👩‍🎓</div><p>No students yet. Add one above!</p></div>';
+    return;
+  }
+
+  grid.innerHTML = students.map(s => {
+    const myTasks = tasks.filter(t => t.student === s.id);
+    const total   = myTasks.length;
+    const done    = myTasks.filter(t => t.completed).length;
+    const pending = total - done;
+    const pct     = total > 0 ? Math.round((done / total) * 100) : 0;
+
+    return `
+    <div class="student-card">
+      <div class="student-card-header">
+        <div class="student-avatar">${initials(s.name)}</div>
+        <div>
+          <div class="student-name">${esc(s.name)}</div>
+          <div class="student-grade">${esc(s.grade)}</div>
+        </div>
+      </div>
+      <div class="student-cred">
+        👤 <span>${esc(s.username || '—')}</span>
+        &nbsp;🔑 <span>${'•'.repeat(Math.min((s.password || '').length, 8))}</span>
+      </div>
+      <div style="font-size:.78rem;color:var(--gray-text)">
+        Tasks: <strong>${total}</strong> &nbsp;|&nbsp;
+        Done: <strong style="color:var(--green-dark)">${done}</strong> &nbsp;|&nbsp;
+        Pending: <strong style="color:var(--orange)">${pending}</strong>
+      </div>
+      ${total > 0 ? `
+      <div style="background:var(--gray-border);border-radius:4px;height:6px;overflow:hidden">
+        <div style="background:var(--green);height:100%;width:${pct}%;transition:width .4s"></div>
+      </div>
+      <div style="font-size:.7rem;color:var(--gray-text);text-align:right">${pct}% complete</div>` : ''}
+      <div class="student-card-actions">
+        <button class="btn btn-outline btn-sm" onclick="viewStudent('${s.id}')">👁 View</button>
+        <button class="btn btn-outline btn-sm" onclick="openEditModal('${s.id}')">✏️ Edit</button>
+        <button class="btn btn-outline btn-sm" onclick="quickAddTask('${s.id}')">+ Task</button>
+        <button class="btn btn-danger btn-sm"  onclick="deleteStudent('${s.id}')">🗑️</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ══ TASKS (admin) ════════════════════════════════════════════
+function addTask() {
+  const title   = document.getElementById('task-title').value.trim();
+  const type    = document.getElementById('task-type').value;
+  const due     = document.getElementById('task-due').value;
+  const student = document.getElementById('task-student').value;
+
+  if (!title) { toast('⚠️ Please enter a task title.'); return; }
+
+  if (student === 'all') {
+    if (!students.length) { toast('⚠️ No students yet — add students first.'); return; }
+    const ts = Date.now();
+    students.forEach((s, i) => {
+      tasks.push({ id: uid(), title, type, due, student: s.id, completed: false, createdAt: ts + i });
+    });
+    toast(`✅ Task assigned to all ${students.length} students.`);
+  } else {
+    tasks.push({ id: uid(), title, type, due, student, completed: false, createdAt: Date.now() });
+    toast('✅ Task added for ' + studentName(student) + '.');
+  }
+
+  saveTasks();
+  document.getElementById('task-title').value = '';
+  document.getElementById('task-due').value   = '';
+  renderAll();
+}
+
+function toggleTask(id) {
+  const t = tasks.find(t => t.id === id);
+  if (!t) return;
+  t.completed = !t.completed;
+  saveTasks();
+  // Refresh whichever portal is visible
+  if (currentUser?.role === 'student') renderStudentPortal();
+  else renderAll();
+}
+
+function deleteTask(id) {
+  if (!confirm('Delete this task?')) return;
+  tasks = tasks.filter(t => t.id !== id);
+  saveTasks();
+  renderAll();
+  toast('🗑️ Task deleted.');
+}
+
+function taskItemHTML(t, showStudent = true, allowDelete = true) {
+  const overdue = !t.completed && isOverdue(t.due);
+  return `
+  <div class="task-item${t.completed ? ' completed' : ''}">
+    <div class="task-check" onclick="toggleTask('${t.id}')" title="${t.completed ? 'Mark pending' : 'Mark complete'}">
+      ${t.completed ? '✓' : ''}
+    </div>
+    <div class="task-body">
+      <div class="task-title">${esc(t.title)}</div>
+      <div class="task-meta">
+        <span class="badge ${t.type === 'Homework' ? 'badge-homework' : 'badge-task'}">${t.type}</span>
+        <span class="badge ${t.completed ? 'badge-complete' : 'badge-pending'}">${t.completed ? 'Completed' : 'Pending'}</span>
+        ${t.due ? `<span class="task-due${overdue ? ' overdue' : ''}">📅 ${formatDate(t.due)}${overdue ? ' ⚠ Overdue' : ''}</span>` : ''}
+        ${showStudent ? `<span class="task-student">👤 ${esc(studentName(t.student))}</span>` : ''}
+      </div>
+    </div>
+    <div class="task-actions">
+      <button class="btn ${t.completed ? 'btn-danger' : 'btn-success'} btn-sm" onclick="toggleTask('${t.id}')">
+        ${t.completed ? '↩ Undo' : '✓ Done'}
+      </button>
+      ${allowDelete ? `<button class="btn btn-danger btn-sm" onclick="deleteTask('${t.id}')">🗑️</button>` : ''}
+    </div>
+  </div>`;
+}
+
+function renderTasks() {
+  const list    = document.getElementById('task-list');
+  const fStu    = document.getElementById('filter-student').value;
+  const fStatus = document.getElementById('filter-status').value;
+
+  let filtered = [...tasks].sort((a, b) => b.createdAt - a.createdAt);
+  if (fStu !== 'all')          filtered = filtered.filter(t => t.student === fStu);
+  if (fStatus === 'pending')   filtered = filtered.filter(t => !t.completed);
+  if (fStatus === 'completed') filtered = filtered.filter(t =>  t.completed);
+
+  document.getElementById('tasks-count').textContent = filtered.length;
+
+  if (!filtered.length) {
+    list.innerHTML = '<div class="empty-state"><div class="empty-icon">📭</div><p>No tasks match the current filters.</p></div>';
+    return;
+  }
+  list.innerHTML = filtered.map(t => taskItemHTML(t, true, true)).join('');
+}
+
+// ══ DASHBOARD ════════════════════════════════════════════════
+function renderDashboard() {
+  document.getElementById('stat-students').textContent  = students.length;
+  document.getElementById('stat-tasks').textContent     = tasks.length;
+  const done = tasks.filter(t => t.completed).length;
+  document.getElementById('stat-completed').textContent = done;
+  document.getElementById('stat-pending').textContent   = tasks.length - done;
+
+  // Students overview table
+  const tblEl = document.getElementById('dash-students-table');
+  if (!students.length) {
+    tblEl.innerHTML = '<div class="empty-state"><div class="empty-icon">👩‍🎓</div><p>No students yet. Go to Students tab to add some!</p></div>';
+  } else {
+    tblEl.innerHTML = `
+      <table class="stu-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Student</th>
+            <th>Grade</th>
+            <th style="text-align:center">Tasks</th>
+            <th style="text-align:center">Done</th>
+            <th style="text-align:center">Pending</th>
+            <th>Progress</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${students.map((s, i) => {
+            const mt  = tasks.filter(t => t.student === s.id);
+            const d   = mt.filter(t => t.completed).length;
+            const p   = mt.length - d;
+            const pct = mt.length > 0 ? Math.round((d / mt.length) * 100) : 0;
+            return `
+            <tr>
+              <td class="stu-num">${i + 1}</td>
+              <td>
+                <div class="stu-name-cell">
+                  <div class="stu-mini-avatar">${initials(s.name)}</div>
+                  <div>
+                    <div style="font-weight:700;color:var(--blue-dark)">${esc(s.name)}</div>
+                    <div style="font-size:.75rem;color:var(--gray-text)">@${esc(s.username || '—')}</div>
+                  </div>
+                </div>
+              </td>
+              <td style="color:var(--gray-text)">${esc(s.grade)}</td>
+              <td style="text-align:center;font-weight:700">${mt.length}</td>
+              <td style="text-align:center;font-weight:700;color:var(--green-dark)">${d}</td>
+              <td style="text-align:center;font-weight:700;color:var(--orange)">${p}</td>
+              <td>
+                <div class="prog-bar"><div class="prog-fill" style="width:${pct}%"></div></div>
+                <div style="font-size:.7rem;color:var(--gray-text);margin-top:2px">${pct}%</div>
+              </td>
+              <td>
+                <div class="tbl-actions">
+                  <button class="btn btn-outline btn-sm" onclick="viewStudent('${s.id}')" title="View profile">👁</button>
+                  <button class="btn btn-outline btn-sm" onclick="openEditModal('${s.id}')" title="Edit">✏️</button>
+                  <button class="btn btn-danger btn-sm"  onclick="deleteStudent('${s.id}')" title="Remove">🗑️</button>
+                </div>
+              </td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>`;
+  }
+
+  // Recent tasks
+  const recent = [...tasks].sort((a, b) => b.createdAt - a.createdAt).slice(0, 6);
+  const el = document.getElementById('recent-tasks-list');
+
+  if (!recent.length) {
+    el.innerHTML = '<div class="empty-state"><div class="empty-icon">📭</div><p>No tasks yet. Go to Tasks to add some!</p></div>';
+    return;
+  }
+  el.innerHTML = recent.map(t => `
+    <div class="recent-task">
+      <div class="recent-task-dot" style="background:${t.completed ? 'var(--green)' : 'var(--orange)'}"></div>
+      <div style="flex:1;min-width:0">
+        <span style="font-weight:700;font-size:.93rem">${esc(t.title)}</span>
+        <span style="font-size:.78rem;color:var(--gray-text);margin-left:8px">→ ${esc(studentName(t.student))}</span>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;flex-shrink:0">
+        <span class="badge ${t.type === 'Homework' ? 'badge-homework' : 'badge-task'}" style="font-size:.7rem">${t.type}</span>
+        <span class="badge ${t.completed ? 'badge-complete' : 'badge-pending'}" style="font-size:.7rem">${t.completed ? 'Done' : 'Pending'}</span>
+      </div>
+    </div>`).join('');
+}
+
+// ══ STUDENT PORTAL ═══════════════════════════════════════════
+function renderStudentPortal() {
+  if (!currentUser || currentUser.role !== 'student') return;
+  const id = currentUser.id;
+
+  let myTasks = tasks.filter(t => t.student === id).sort((a, b) => b.createdAt - a.createdAt);
+  const total   = myTasks.length;
+  const done    = myTasks.filter(t => t.completed).length;
+  const pending = total - done;
+
+  document.getElementById('sp-stat-total').textContent   = total;
+  document.getElementById('sp-stat-done').textContent    = done;
+  document.getElementById('sp-stat-pending').textContent = pending;
+
+  const filter = document.getElementById('sp-filter-status').value;
+  if (filter === 'pending')   myTasks = myTasks.filter(t => !t.completed);
+  if (filter === 'completed') myTasks = myTasks.filter(t =>  t.completed);
+
+  const list = document.getElementById('sp-task-list');
+  if (!myTasks.length) {
+    list.innerHTML = '<div class="empty-state"><div class="empty-icon">🎉</div><p>' +
+      (filter === 'all' ? 'No tasks assigned yet.' : 'No ' + filter + ' tasks.') + '</p></div>';
+    return;
+  }
+  // Students can toggle complete but cannot delete
+  list.innerHTML = myTasks.map(t => taskItemHTML(t, false, false)).join('');
+}
+
+// ══ DROPDOWNS ════════════════════════════════════════════════
+function populateDropdowns() {
+  const stuOpts = students.map(s => `<option value="${s.id}">${esc(s.name)} (${esc(s.grade)})</option>`).join('');
+
+  document.getElementById('task-student').innerHTML =
+    `<option value="all">All Students (individual copies)</option>` + stuOpts;
+  document.getElementById('filter-student').innerHTML =
+    `<option value="all">All Students</option>` + stuOpts;
+}
+
+// ══ RENDER ALL (admin) ═══════════════════════════════════════
+function renderAll() {
+  try { populateDropdowns(); } catch(e) { console.error('populateDropdowns', e); }
+  try { renderStudents();    } catch(e) { console.error('renderStudents', e); }
+  try { renderTasks();       } catch(e) { console.error('renderTasks', e); }
+  try { renderDashboard();   } catch(e) { console.error('renderDashboard', e); }
+}
+
+// ══ INIT ═════════════════════════════════════════════════════
+(async function init() {
+  // Load data from Firebase (or localStorage)
+  await loadAllData();
+
+  // Migrate old students created before username/password were required
+  let migrated = false;
+  students.forEach((s, i) => {
+    if (!s.username) { s.username = 'student' + (i + 1); migrated = true; }
+    if (!s.password) { s.password = 'pass'    + (i + 1); migrated = true; }
+  });
+  if (migrated) saveStudents();
+
+  // Set up real-time Firebase listener (syncs changes from other devices)
+  setupFirebaseListener();
+
+  // Restore previous session if it exists
+  const saved = JSON.parse(sessionStorage.getItem('hla_session') || 'null');
+  if (saved) {
+    currentUser = saved;
+    if (saved.role === 'admin')   { showAdmin();          return; }
+    if (saved.role === 'student') { showStudent(saved.id); return; }
+  }
+
+  document.getElementById('login-screen').style.display = 'flex';
+})();
+</script>
+</body>
+</html>
